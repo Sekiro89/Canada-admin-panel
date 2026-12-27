@@ -5,8 +5,9 @@
 //   GET  /api/postings/:key/:id   → { available, canEdit, posting, printUrl }
 //   POST /api/postings/:key/:id   { changes, seenAt } → { changed, posting, printUrl }
 //
-// Who may edit: only the sign-in names listed in POSTING_EDITORS (comma-separated, in the dashboard's .env).
-// With nothing listed, nobody can edit; everyone signed in to the dashboard can still see and print.
+// Who may edit: exactly one person, the sign-in name in POSTING_EDITOR (the dashboard's .env). Not set = nobody.
+// It holds one name on purpose: a value with a comma or a space is treated as a mistake and lets nobody edit.
+// Everyone signed in to the dashboard can still see and print.
 const fs = require('fs');
 const path = require('path');
 const PORTALS = require('./portals');
@@ -28,8 +29,8 @@ function whoami(req) {
   try { return Buffer.from(m[1], 'base64').toString('utf8').split(':')[0] || null; } catch { return null; }
 }
 function canEdit(user) {
-  const names = String(process.env.POSTING_EDITORS || '').split(',').map((s) => s.trim()).filter(Boolean);
-  return !!user && names.includes(user);
+  const editor = String(process.env.POSTING_EDITOR || '').trim();
+  return !!editor && !/[\s,;]/.test(editor) && user === editor;
 }
 function send(res, code, body) {
   res.writeHead(code, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow' });
