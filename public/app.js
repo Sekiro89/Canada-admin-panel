@@ -6,6 +6,7 @@ import {
 } from '/shared/data.js';
 import { openSettings, reloadSettings, settingsDataReady } from './settings.js';
 import { openPricing, reloadPricing } from './pricing.js';
+import { openPosting } from './postings.js';
 
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => [...document.querySelectorAll(s)];
@@ -180,6 +181,7 @@ function renderAds() {
     return url ? `<a class="ad__t" href="${esc(url)}" target="_blank" rel="noopener">${esc(a.title)}${ICON.ext}<span class="vh"> (opens in new tab)</span></a>`
       : `<span class="ad__t">${esc(a.title)}</span>`;
   };
+  const open = (a) => `<button type="button" class="linkbtn" data-open="${esc(a.id)}" data-portal="${esc(a.portal)}">See, edit, print<span class="vh">: ${esc(a.title)}</span></button>`;
   const where = (a) => esc([a.employer || '—', [a.city, a.province].filter(Boolean).join(', ')].filter(Boolean).join(' · '));
   const paid = (a) => (a.stripe_cents > 0 ? money(a.stripe_cents)
     : a.sandbox_cents > 0 ? `<span class="muted">${money(a.sandbox_cents)} <span class="lbl">sandbox</span></span>` : dash);
@@ -193,14 +195,14 @@ function renderAds() {
       <button type="button" class="sort${on ? ' is-on' : ''}" data-k="${k}">${label}${ICON.sort}</button></th>`;
   };
   const table = `<table class="t t--list t--ads"><thead><tr>${AD_COLS.map(th).join('')}</tr></thead><tbody>${
-    page.map((a) => `<tr><td class="ad-cell"><span class="ad">${title(a)}<span class="sub">${where(a)}</span></span></td>
+    page.map((a) => `<tr><td class="ad-cell"><span class="ad">${title(a)}<span class="sub">${where(a)}</span>${open(a)}</span></td>
       <td>${esc(short(a.portal))}</td><td class="muted ellip" title="${esc(a.creator_email || '')}">${esc(a.creator_email || '—')}</td>
       <td>${origin(a)}</td><td>${status(a)}</td>
       <td class="n m">${paid(a)}</td><td class="n m">${z(a.applications, num(a.applications))}</td><td class="n m">${z(a.views, num(a.views))}</td>
       <td class="m">${day(a.published_at)}</td><td class="m">${day(a.expires_at)}</td></tr>`).join('')}</tbody></table>`;
 
   const cards = `<ul class="rows">${page.map((a) => `<li class="r">
-      <div class="r__top"><span class="ad">${title(a)}<span class="sub">${where(a)}</span></span><span class="r__money m">${paid(a)}</span></div>
+      <div class="r__top"><span class="ad">${title(a)}<span class="sub">${where(a)}</span>${open(a)}</span><span class="r__money m">${paid(a)}</span></div>
       <p class="r__tags">${status(a)}${origin(a)}<span class="tag tag--plain">${esc(short(a.portal))}</span></p>
       <p class="r__meta">${a.creator_email ? `${esc(a.creator_email)} · ` : ''}published ${mono(day(a.published_at))} · expires ${mono(day(a.expires_at))}</p>
       <dl class="r__nums r__nums--2">
@@ -260,6 +262,8 @@ $('#aForm').addEventListener('input', (e) => {
   shown = PAGE; renderAds();
 });
 $('#aList').addEventListener('click', (e) => {
+  const o = e.target.closest('[data-open]');
+  if (o) { openPosting(DATA.portals.find((p) => p.name === o.dataset.portal), o.dataset.open, load); return; }
   const b = e.target.closest('button.sort');
   if (!b) return;
   const k = b.dataset.k;
