@@ -46,7 +46,7 @@ function adOrigin(ad, creatorKind) {
 // by the import scripts (no money taken); 'sandbox' is simulated checkout.
 const ADS_SQL = `
   select j.id, j.public_id, j.title, j.slug, j.status, j.source, j.created_by,
-         coalesce(e.company_name, j.source_employer, j.operating_name) as employer,
+         coalesce(e.company_name, j.source_employer, j.operating_name) as employer, j.operating_name,
          j.city, j.province, j.views, j.created_at, j.published_at, j.expires_at,
          coalesce(p.stripe_cents,0)::bigint as stripe_cents,
          coalesce(p.sandbox_cents,0)::bigint as sandbox_cents,

@@ -250,6 +250,9 @@ main { padding-block: var(--s6) var(--s8); }
 .t--list .m { white-space: nowrap; }
 .who { display: grid; min-width: 0; }
 .who__e { font-weight: 500; overflow-wrap: anywhere; }
+.linkish { justify-self: start; padding: 0; border: 0; background: none; color: var(--accent); font: inherit; font-weight: 500; text-align: left; overflow-wrap: anywhere; cursor: pointer; }
+.linkish:hover { text-decoration: underline; }
+@media (max-width: 899px) { .linkish { min-height: 44px; } }
 .sub { display: block; color: var(--ink-3); font-size: var(--t-s); font-family: var(--sans); letter-spacing: 0; }
 .n .sub { text-align: right; }
 .ad { display: grid; min-width: 0; }
@@ -403,6 +406,7 @@ th[aria-sort="ascending"] .icon--sort { transform: scaleY(-1); }
 .pf .field__l + .copyrow { margin-top: calc(-1 * var(--s2)); }
 .tabs { gap: var(--s5); }
 @media (max-width: 400px) { .tabs { gap: var(--s4); } }
+@media (max-width: 640px) { .tabs { overflow-x: auto; scrollbar-width: none; padding-bottom: 1px; margin-bottom: -1px; } .tab { flex: none; } }   /* six tabs: swipe sideways on a phone */
 .set__intro + .notice { margin-bottom: var(--s5); }
 
 /* ---------------------------------------------------------------- pricing view */

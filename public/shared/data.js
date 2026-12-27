@@ -170,16 +170,43 @@ export const COMPARE_ROWS = [
 export const fmt = (format, v) => (format === 'money' ? money(v) : num(v));
 
 // ---------------------------------------------------------------- lists
+const collator = new Intl.Collator('en-CA', { sensitivity: 'base', numeric: true });
+// A to Z ignoring capitals and accents; blanks last.
+export const compareNames = (a, b) => { const x = String(a || '').trim(), y = String(b || '').trim(); return !x - !y || collator.compare(x, y); };
+const plain = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+
 // opts: { q, origin, portal, status, sortKey, sortDir (1|-1) }. origin '' = all.
 export function filterAds(ads, { q = '', origin = '', portal = '', status = '', sortKey = 'published_at', sortDir = -1 } = {}) {
-  const needle = q.trim().toLowerCase();
+  const needle = plain(q);
   const list = ads.filter((a) => (!origin || a.origin === origin) && (!portal || a.portal === portal) && (!status || a.status === status) &&
-    (!needle || [a.title, a.employer, a.city, a.province, a.public_id, a.creator_email].join(' ').toLowerCase().includes(needle)));
+    (!needle || plain([a.title, a.employer, a.operating_name, a.city, a.province, a.public_id, a.creator_email].join(' ')).includes(needle)));
   const numeric = ['stripe_cents', 'sandbox_cents', 'views', 'applications'].includes(sortKey);
+  if (sortKey === 'employer') return list.sort((a, b) => compareNames(a.employer, b.employer) * sortDir || compareNames(a.title, b.title));
   const val = (a) => numeric ? Number(a[sortKey] || 0)
     : sortKey.endsWith('_at') ? (a[sortKey] ? new Date(a[sortKey]).getTime() : (sortDir > 0 ? Infinity : -Infinity))
     : String(a[sortKey] || '').toLowerCase();
   return list.sort((a, b) => (val(a) > val(b) ? 1 : val(a) < val(b) ? -1 : 0) * sortDir);
+}
+
+// Every employer that has an ad, once, A to Z. The same company on several portals is one row (matched by name).
+// opts: { q, portal, show ('notest' default = everything but test ads; an origin; '' = all) }
+export function employers(ads, { q = '', portal = '', show = 'notest' } = {}) {
+  const by = new Map();
+  for (const a of ads) {
+    const key = plain(a.employer);
+    if (!key || (portal && a.portal !== portal) || (show === 'notest' ? a.origin === 'test' : show && a.origin !== show)) continue;
+    let e = by.get(key);
+    if (!e) by.set(key, e = { name: a.employer.trim(), names: [], portals: [], cities: [], ads: 0, active: 0, applications: 0, stripe_cents: 0 });
+    const trade = String(a.operating_name || '').trim();
+    if (trade && plain(trade) !== key && !e.names.some((n) => plain(n) === plain(trade))) e.names.push(trade);
+    if (!e.portals.includes(a.portal)) e.portals.push(a.portal);
+    if (a.city && !e.cities.includes(a.city)) e.cities.push(a.city);
+    e.ads++; if (a.status === 'active') e.active++;
+    e.applications += Number(a.applications || 0); e.stripe_cents += Number(a.stripe_cents || 0);
+  }
+  const words = plain(q).split(' ');
+  return [...by.values()].filter((e) => { const t = plain([e.name, ...e.names, ...e.cities].join(' ')); return words.every((w) => t.includes(w)); })
+    .sort((a, b) => compareNames(a.name, b.name));
 }
 
 // opts: { q, kind ('real' default; '' = all), portal, role }. Newest first.
