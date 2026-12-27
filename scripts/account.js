@@ -6,8 +6,8 @@ const A = require('../accounts');
 const USAGE = `Usage:
   node scripts/account.js add <username>              create an account (see and print) and print its one-time link
   node scripts/account.js link <username>             print a new link (forgot the password, or the link ran out)
-  node scripts/account.js editor <username>           let this one account change job postings; the one before no longer can
-  node scripts/account.js editor --none               no account can change job postings
+  node scripts/account.js editor <username>           let this one account change job postings; nobody else then can
+  node scripts/account.js editor --none               no account can; back to the team name in POSTING_EDITOR
   node scripts/account.js off <username>              stop the account and sign it out everywhere
   node scripts/account.js on <username>
   node scripts/account.js list`;
@@ -38,9 +38,8 @@ try {
     if (!name) throw new Error(USAGE);
     const r = A.setEditor(name === '--none' ? null : name);
     if (r.before && r.before !== r.name) console.log(`"${r.before}" can now only see and print.`);
-    console.log(r.name ? `"${r.name}" can now change job postings.` : 'No account can change job postings.');
-    const team = setting('POSTING_EDITORS');
-    if (r.name && team) console.log(`These team names can too (POSTING_EDITORS in .env): ${team}. Empty that line for only one editor in all.`);
+    const team = setting('POSTING_EDITOR');
+    console.log(r.name ? `"${r.name}" is now the only one who can change job postings.` : `No account can change job postings.${team ? ` The team name "${team}" can.` : ''}`);
   }
   else if (action === 'off' || action === 'on') { A.setOff(name, action === 'off'); console.log(`"${name}" is ${action}.`); }
   else if (action === 'list') {

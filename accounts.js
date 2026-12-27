@@ -107,6 +107,7 @@ function setEditor(rawName) {
   audit({ account: name, action: 'editor', before });
   return { name, before };
 }
+const editorAccount = () => (enabled() && read().editor) || null;
 function setOff(rawName, off) {
   const name = cleanName(rawName);
   update((s) => { const a = mustFind(s, name); a.off = off; if (off) { a.sessions = []; a.link = null; if (s.editor === name) s.editor = null; } });
@@ -169,7 +170,7 @@ function accountOf(req) {
   }
   return null;
 }
-// null, or { name, team, edits, label }; `edits` is about accounts, the team's editors are in postings.js. `label` is the name written to the logs, so an account is never mistaken for a team
+// null, or { name, team, edits, label }; `edits` is about accounts, the team's editor is in postings.js. `label` is the name written to the logs, so an account is never mistaken for a team
 // name. An account's own sign-in comes first: it is always something the person did on the sign-in page.
 function who(req) {
   if (req.who === undefined) {
@@ -320,4 +321,4 @@ async function gate(req, res) {
   return false;
 }
 
-module.exports = { gate, who, add, link, setEditor, setOff, list, LINK_DAYS };
+module.exports = { gate, who, add, link, setEditor, editorAccount, setOff, list, LINK_DAYS };

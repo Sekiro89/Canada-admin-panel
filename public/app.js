@@ -11,7 +11,7 @@ import { openPosting } from './postings.js';
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => [...document.querySelectorAll(s)];
 const PAGE = 60;
-let VIEWS = ['overview', 'people', 'ads', 'pricing', 'settings'];
+const VIEWS = ['overview', 'people', 'ads', 'pricing', 'settings'];
 
 let DATA = null;
 let shown = PAGE;
@@ -328,8 +328,7 @@ async function readMe() {
   let me = null;
   try { const r = await fetch('/api/me', { cache: 'no-store' }); if (r.ok) me = await r.json(); } catch { /* load() reports it */ }
   if (!me || me.team) return;
-  VIEWS = VIEWS.filter((v) => v !== 'pricing' && v !== 'settings');
-  $('#tab-pricing').hidden = $('#tab-settings').hidden = true;
+  for (const v of ['pricing', 'settings']) { VIEWS.splice(VIEWS.indexOf(v), 1); $(`#tab-${v}`).hidden = true; }
   $('#me').textContent = `Signed in as ${me.name}`;
   $('#me').hidden = $('#signout').hidden = false;
 }

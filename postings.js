@@ -5,13 +5,14 @@
 //   GET  /api/postings/:key/:id   → { available, canEdit, posting, printUrl }
 //   POST /api/postings/:key/:id   { changes, seenAt } → { changed, posting, printUrl }
 //
-// Who may edit: team sign-in names listed in POSTING_EDITORS (comma-separated, in the dashboard's .env), and the one
-// account named as editor (accounts.js). Everyone else signed in to the dashboard can still see and print.
+// Who may edit: exactly one person. The account named as editor (accounts.js), and only while there is none, the team
+// sign-in name in POSTING_EDITOR (the dashboard's .env; one name, so a value with a comma or a space lets nobody edit).
+// Everyone signed in to the dashboard can still see and print.
 const fs = require('fs');
 const path = require('path');
 const PORTALS = require('./portals');
 const { bridge } = require('./settings');
-const { who } = require('./accounts');
+const { who, editorAccount } = require('./accounts');
 
 const AUDIT = path.join(__dirname, 'data', 'postings-audit.jsonl');
 const BODY_LIMIT = 128 * 1024;   // a full posting's text is up to about 25,000 characters
@@ -22,12 +23,11 @@ function audit(entry) {
     fs.appendFileSync(AUDIT, JSON.stringify({ at: new Date().toISOString(), ...entry }) + '\n', { mode: 0o600 });
   } catch (e) { console.error('[postings] audit write failed', e.message); }
 }
-// Team names from the web server's sign-in need to be in POSTING_EDITORS; of the accounts, only the one named as editor.
 function canEdit(me) {
   if (!me) return false;
   if (!me.team) return me.edits;
-  const names = String(process.env.POSTING_EDITORS || '').split(',').map((s) => s.trim()).filter(Boolean);
-  return !!me.name && names.includes(me.name);
+  const editor = String(process.env.POSTING_EDITOR || '').trim();
+  return !editorAccount() && !!editor && !/[\s,;]/.test(editor) && me.name === editor;
 }
 function send(res, code, body) {
   res.writeHead(code, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow' });

@@ -17,10 +17,10 @@ one is saved, and saving it signs the person out everywhere else.
 |---|---|---|---|---|
 | account | yes | yes | no | no |
 | account named as editor | yes | yes | yes | no |
-| team | yes | yes | if named in `POSTING_EDITORS` | yes |
+| team | yes | yes | the name in `POSTING_EDITOR`, while no account is the editor | yes |
 
-Every new account starts as see and print. One account at most is the editor: naming another one takes it from the one before,
-at once. For one editor in all, leave `POSTING_EDITORS` empty, or name one team member there and no account.
+Every new account starts as see and print. Only one person can change postings: naming an account as editor takes it from
+whoever had it before, team or account, at once.
 
 ## Commands
 In the dashboard's folder, as the user the dashboard runs as:
@@ -28,7 +28,7 @@ In the dashboard's folder, as the user the dashboard runs as:
 node scripts/account.js add <username>               create an account and print its link
 node scripts/account.js link <username>              print a new link
 node scripts/account.js editor <username>            make this account the one that can change postings
-node scripts/account.js editor --none                no account can
+node scripts/account.js editor --none                no account can; back to the team name in POSTING_EDITOR
 node scripts/account.js off <username>               stop the account and sign it out everywhere
 node scripts/account.js on <username>
 node scripts/account.js list
