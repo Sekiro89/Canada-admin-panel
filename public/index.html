@@ -27,6 +27,7 @@
   <nav class="wrap tabs" role="tablist" aria-label="Views">
     <button type="button" role="tab" class="tab" id="tab-overview" aria-controls="panel-overview" data-view="overview">Overview</button>
     <button type="button" role="tab" class="tab" id="tab-people" aria-controls="panel-people" data-view="people">People <span class="tab__n" id="nPeople"></span></button>
+    <button type="button" role="tab" class="tab" id="tab-employers" aria-controls="panel-employers" data-view="employers">Employers <span class="tab__n" id="nEmployers"></span></button>
     <button type="button" role="tab" class="tab" id="tab-ads" aria-controls="panel-ads" data-view="ads">Ads <span class="tab__n" id="nAds"></span></button>
     <button type="button" role="tab" class="tab" id="tab-pricing" aria-controls="panel-pricing" data-view="pricing">Pricing</button>
     <button type="button" role="tab" class="tab" id="tab-settings" aria-controls="panel-settings" data-view="settings">Settings</button>
@@ -98,6 +99,26 @@
     <div class="list" id="pList"></div>
   </section>
 
+  <!-- ============================================================ employers -->
+  <section role="tabpanel" id="panel-employers" aria-labelledby="tab-employers" class="view" tabindex="-1" hidden>
+    <form class="tools" id="eForm" role="search" onsubmit="return false">
+      <label class="field field--q"><span class="field__l">Search</span>
+        <input type="search" id="eq" placeholder="Employer or city" autocomplete="off" spellcheck="false"></label>
+      <label class="field"><span class="field__l">Show</span>
+        <select id="eShow">
+          <option value="notest">All except test</option>
+          <option value="">All, with test / demo</option>
+          <option value="real">With ads by real people</option>
+          <option value="imported">Imported (BRC list)</option>
+          <option value="jobbank">Job Bank</option>
+        </select></label>
+      <label class="field"><span class="field__l">Portal</span>
+        <select id="ePortal" data-portals><option value="">All portals</option></select></label>
+    </form>
+    <p class="summary" id="eSummary" aria-live="polite"></p>
+    <div class="list" id="eList"></div>
+  </section>
+
   <!-- ============================================================ ads -->
   <section role="tabpanel" id="panel-ads" aria-labelledby="tab-ads" class="view" tabindex="-1" hidden>
     <form class="tools" id="aForm" role="search" onsubmit="return false">
@@ -118,6 +139,7 @@
       <label class="field"><span class="field__l">Sort</span>
         <select id="aSort">
           <option value="published_at">Newest</option>
+          <option value="employer">Employer, A to Z</option>
           <option value="stripe_cents">Most paid</option>
           <option value="views">Most views</option>
           <option value="applications">Most applications</option>

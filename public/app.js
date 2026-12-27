@@ -1,7 +1,7 @@
 /* Direction A — Swiss monochrome. Rendering only: every number and rule comes from /shared/data.js. */
 import {
   loadData, realStats, perPortal, alerts, monthly, importedFacts, COMPARE_ROWS, fmt, acquisition, TRACKING_SINCE,
-  filterAds, filterPeople, adUrl, money, num, plural, day, esc, short,
+  filterAds, filterPeople, employers, adUrl, money, num, plural, day, esc, short,
   ORIGIN_LABEL, KIND_LABEL, ROLE_LABEL, STATUS_LABEL, STATUS_TONE, ORIGIN_TONE, KIND_TONE,
 } from '/shared/data.js';
 import { openSettings, reloadSettings, settingsDataReady } from './settings.js';
@@ -10,7 +10,7 @@ import { openPricing, reloadPricing } from './pricing.js';
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => [...document.querySelectorAll(s)];
 const PAGE = 60;
-const VIEWS = ['overview', 'people', 'ads', 'pricing', 'settings'];
+const VIEWS = ['overview', 'people', 'employers', 'ads', 'pricing', 'settings'];
 
 let DATA = null;
 let shown = PAGE;
@@ -115,7 +115,7 @@ function empty(what, form, defaults) {
     <p class="empty__b">To see more, ${esc(hints.join(', or '))}.</p>
     <button type="button" class="btn btn--quiet" data-reset="${form.id}">Clear filters</button></div>`;
 }
-const DEFAULTS = { pKind: 'real', aOrigin: 'real', aSort: 'published_at' };
+const DEFAULTS = { pKind: 'real', eShow: 'notest', aOrigin: 'real', aSort: 'published_at' };
 
 // ---------------------------------------------------------------- people
 function renderPeople() {
@@ -154,6 +154,34 @@ function renderPeople() {
       </dl></li>`).join('')}</ul>`;
 
   $('#pList').innerHTML = `<div class="desk">${table}</div><div class="phone">${cards}</div>`;
+}
+
+// ---------------------------------------------------------------- employers
+function renderEmployers() {
+  const list = employers(DATA.ads, { q: $('#eq').value, show: $('#eShow').value, portal: $('#ePortal').value });
+  const tot = (k) => list.reduce((s, x) => s + x[k], 0);
+  $('#eSummary').innerHTML = list.length ? `${plural(list.length, 'employer')}, A to Z · ${plural(tot('ads'), 'ad')} · ${num(tot('active'))} active` : '';
+  if (!list.length) { $('#eList').innerHTML = empty('employers', $('#eForm'), DEFAULTS); return; }
+
+  // The name opens that employer's ads on the Ads tab.
+  const who = (e) => `<span class="who"><button type="button" class="linkish" data-employer="${esc(e.name)}">${esc(e.name)}<span class="vh">, show ads</span></button>${
+    e.names.length ? `<span class="sub">${esc(e.names.join(', '))}</span>` : ''}</span>`;
+  const on = (e) => esc(e.portals.map(short).join(', '));
+  const paid = (e) => (e.stripe_cents ? money(e.stripe_cents) : dash);
+  const table = `<table class="t t--list"><thead><tr><th scope="col" aria-sort="ascending">Employer</th><th scope="col">Portals</th>
+      <th scope="col" class="n">Ads</th><th scope="col" class="n">Active</th><th scope="col" class="n">Apps</th><th scope="col" class="n">Paid</th></tr></thead><tbody>${
+    list.map((e) => `<tr><td>${who(e)}</td><td>${on(e)}</td><td class="n m">${num(e.ads)}</td><td class="n m">${z(e.active, num(e.active))}</td>
+      <td class="n m">${z(e.applications, num(e.applications))}</td><td class="n m">${paid(e)}</td></tr>`).join('')}</tbody></table>`;
+  const cards = `<ul class="rows">${list.map((e) => `<li class="r">
+      <div class="r__top">${who(e)}</div>
+      <p class="r__meta">${on(e)}</p>
+      <dl class="r__nums">
+        <div><dt>Ads</dt><dd class="m">${num(e.ads)}</dd></div>
+        <div><dt>Active</dt><dd class="m">${z(e.active, num(e.active))}</dd></div>
+        <div><dt>Apps</dt><dd class="m">${z(e.applications, num(e.applications))}</dd></div>
+        <div><dt>Paid</dt><dd class="m">${paid(e)}</dd></div>
+      </dl></li>`).join('')}</ul>`;
+  $('#eList').innerHTML = `<div class="desk">${table}</div><div class="phone">${cards}</div>`;
 }
 
 // ---------------------------------------------------------------- ads
@@ -213,7 +241,7 @@ function renderAds() {
 
 function syncSortSelect() {
   const sel = $('#aSort');
-  const preset = { published_at: -1, stripe_cents: -1, views: -1, applications: -1, expires_at: 1 };
+  const preset = { published_at: -1, employer: 1, stripe_cents: -1, views: -1, applications: -1, expires_at: 1 };
   let col = sel.querySelector('option[data-col]');
   if (preset[adSort.key] === adSort.dir) { col?.remove(); sel.value = adSort.key; return; }
   if (!col) { col = document.createElement('option'); col.dataset.col = '1'; col.value = '__col'; sel.append(col); }
@@ -250,11 +278,20 @@ addEventListener('hashchange', () => show(location.hash.slice(1)));
 
 // ---------------------------------------------------------------- filters
 $('#pForm').addEventListener('input', () => DATA && renderPeople());
+$('#eForm').addEventListener('input', () => DATA && renderEmployers());
+$('#eList').addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-employer]');
+  if (!b) return;
+  const kind = $('#eShow').value;
+  $('#aq').value = b.dataset.employer; $('#aOrigin').value = kind === 'notest' ? '' : kind;
+  $('#aPortal').value = $('#ePortal').value; $('#aStatus').value = '';
+  shown = PAGE; renderAds(); show('ads', true);
+});
 $('#aForm').addEventListener('input', (e) => {
   if (!DATA) return;
   if (e.target.id === 'aSort') {
     if (e.target.value === '__col') return;
-    adSort.key = e.target.value; adSort.dir = adSort.key === 'expires_at' ? 1 : -1;
+    adSort.key = e.target.value; adSort.dir = ['expires_at', 'employer'].includes(adSort.key) ? 1 : -1;
     syncSortSelect();
   }
   shown = PAGE; renderAds();
@@ -274,14 +311,14 @@ document.addEventListener('click', (e) => {
   if (!r) return;
   const form = document.getElementById(r.dataset.reset);
   for (const el of form.querySelectorAll('input, select')) el.value = DEFAULTS[el.id] ?? '';
-  if (form.id === 'aForm') { adSort.key = 'published_at'; adSort.dir = -1; syncSortSelect(); shown = PAGE; renderAds(); } else renderPeople();
+  if (form.id === 'aForm') { adSort.key = 'published_at'; adSort.dir = -1; syncSortSelect(); shown = PAGE; renderAds(); } else if (form.id === 'eForm') renderEmployers(); else renderPeople();
   form.querySelector('input').focus();
 });
 
 // ---------------------------------------------------------------- loading
 function skeletonLists() {
   const rows = Array.from({ length: 6 }, () => '<div class="sk-row"><span class="sk sk--line"></span><span class="sk sk--line sk--short"></span></div>').join('');
-  $('#pList').innerHTML = rows; $('#aList').innerHTML = rows;
+  $('#pList').innerHTML = rows; $('#eList').innerHTML = rows; $('#aList').innerHTML = rows;
 }
 
 let optionsFilled = false;
@@ -300,18 +337,20 @@ async function load() {
     const t = realStats(DATA.ads, DATA.people);
     $('#nPeople').textContent = num(filterPeople(DATA.people).length);
     $('#nPeople').setAttribute('aria-label', `(${plural(filterPeople(DATA.people).length, 'real account')})`);
+    $('#nEmployers').textContent = num(employers(DATA.ads).length);
+    $('#nEmployers').setAttribute('aria-label', `(${plural(employers(DATA.ads).length, 'employer')})`);
     $('#nAds').textContent = num(t.ads);
     $('#nAds').setAttribute('aria-label', `(${plural(t.ads, 'ad')} by real people)`);
     $('#stamp').innerHTML = `Updated ${mono(clock(DATA.generatedAt))}`;
     $('#fatal').innerHTML = '';
-    renderOverview(); renderPeople(); renderAds();
+    renderOverview(); renderPeople(); renderEmployers(); renderAds();
     settingsDataReady();
   } catch (err) {
     $('#fatal').innerHTML = `<div class="notice notice--bad" role="alert">${ICON.bad}<p><strong>Could not load the data${DATA ? ' — showing the last copy' : ''}.</strong> ${esc(err.message || err)}.</p>
       <button type="button" class="btn btn--quiet" id="retry">Try again</button></div>`;
     $('#retry').addEventListener('click', load);
     $('#stamp').textContent = DATA ? `Refresh failed · last ${clock(DATA.generatedAt)}` : 'Load failed';
-    if (!DATA) { $('#lede').innerHTML = ''; $('#facts').innerHTML = ''; $('#compare').innerHTML = ''; $('#monthly').innerHTML = ''; $('#pList').innerHTML = ''; $('#aList').innerHTML = ''; }
+    if (!DATA) { $('#lede').innerHTML = ''; $('#facts').innerHTML = ''; $('#compare').innerHTML = ''; $('#monthly').innerHTML = ''; $('#pList').innerHTML = ''; $('#eList').innerHTML = ''; $('#aList').innerHTML = ''; }
   } finally {
     btn.disabled = false; btn.removeAttribute('aria-busy'); btn.querySelector('.btn__label').textContent = 'Refresh';
   }
