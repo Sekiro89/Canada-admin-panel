@@ -5,6 +5,7 @@
 // any of that. One JSON request on stdin → one JSON line on stdout. Secrets are never printed.
 //
 //   actions: status | check | testKey {key} | save {values} | clear | webhook | prices
+//            plansList | planSave | planActive | planOffer | posting {id} | postingSave {id, changes, seenAt, by}
 const path = require('path');
 
 const root = process.cwd();
@@ -120,7 +121,22 @@ async function planOffer({ id, offer }) {
   return { plan: await P.setOffer(id, offer || {}) };
 }
 
-const ACTIONS = { status, check, testKey, save, clear, webhook, prices, plansList, planSave, planActive, planOffer };
+// ---------------------------------------------------------------- job postings (portal's own lib/remote-postings.js)
+// Same pattern as pricing plans: a portal that does not have the file yet answers { available: false }.
+function postingsLib() {
+  const file = path.join(root, 'lib/remote-postings.js');
+  return require('fs').existsSync(file) ? require(file) : null;
+}
+async function posting({ id }) {
+  const R = postingsLib();
+  return R ? { available: true, ...(await R.get(id)) } : { available: false };
+}
+async function postingSave({ id, changes, seenAt, by }) {
+  const R = postingsLib(); if (!R) throw new Error('Editing postings is not installed on this portal yet.');
+  return R.save(id, changes, { seenAt, by });
+}
+
+const ACTIONS = { status, check, testKey, save, clear, webhook, prices, plansList, planSave, planActive, planOffer, posting, postingSave };
 
 let input = '';
 process.stdin.on('data', (c) => { input += c; });

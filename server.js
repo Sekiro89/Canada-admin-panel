@@ -1,4 +1,5 @@
-// Ads dashboard — read-only view of ads, people and payments across the portals in portals.js.
+// Ads dashboard — ads, people and payments across the portals in portals.js. This file only reads; changes to a portal
+// (payment settings, pricing plans, job postings) go through settings.js, pricing.js and postings.js.
 // Listens on 127.0.0.1 only; Caddy fronts it with HTTPS + basic auth.
 //
 // The one place that decides what is "real" vs imported vs test. The page only displays
@@ -9,6 +10,7 @@ const path = require('path');
 const { Pool } = require('pg');
 const settings = require('./settings');
 const pricing = require('./pricing');
+const postings = require('./postings');
 
 for (const line of fs.readFileSync(path.join(__dirname, '.env'), 'utf8').split('\n')) {
   const m = line.match(/^([A-Z_]+)=(.*)$/);
@@ -191,6 +193,14 @@ http.createServer(async (req, res) => {
       if (!(await pricing.handle(req, res))) { res.writeHead(404, headers); res.end('not found'); }
     } catch (err) {
       console.error('[pricing]', err);
+      if (!res.headersSent) { res.writeHead(500, headers); res.end('error'); }
+    }
+  } else if (req.url.startsWith('/api/postings')) {
+    // One job posting: see, edit, print (postings.js; docs/POSTINGS-API.md).
+    try {
+      if (!(await postings.handle(req, res))) { res.writeHead(404, headers); res.end('not found'); }
+    } catch (err) {
+      console.error('[postings]', err);
       if (!res.headersSent) { res.writeHead(500, headers); res.end('error'); }
     }
   } else if (req.url === '/' || req.url.startsWith('/?')) {
