@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en-CA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#f7f8f9">
+<title>Sign in</title>
+<link rel="stylesheet" href="/fonts/fonts.css">
+<link rel="stylesheet" href="/app.css">
+<script type="module" src="/auth.js"></script>
+</head>
+<body>
+<main class="gate">
+  <h1>Sign in</h1>
+  <form id="signin" method="post" action="/signin">
+    <label class="field"><span class="field__l">Username</span>
+      <input name="name" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required></label>
+    <label class="field"><span class="field__l">Password</span>
+      <input name="password" type="password" autocomplete="current-password" required></label>
+    <label class="check"><input type="checkbox" data-show> Show password</label>
+    <p class="gate__msg res res--bad" id="msg" role="alert"></p>
+    <button type="submit" class="btn btn--primary">Sign in</button>
+  </form>
+  <p class="note">Forgot your password? Ask the person who gave you access for a new link.</p>
+  <p class="note gate__alt"><a href="/team">Team sign-in</a></p>
+</main>
+</body>
+</html>
