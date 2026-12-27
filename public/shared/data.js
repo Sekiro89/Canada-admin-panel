@@ -30,6 +30,7 @@ const POSTERS = ['employer', 'consultant'];
 // Returns { generatedAt, portals, ads, people }. ads/people carry a `portal` (full name) field.
 export async function loadData() {
   const r = await fetch('/api/data', { cache: 'no-store' });
+  if (r.status === 401) location.assign('/signin');   // signed out meanwhile
   if (!r.ok) throw new Error('HTTP ' + r.status);
   const d = await r.json();
   return {

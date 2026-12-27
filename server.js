@@ -1,6 +1,6 @@
 // Ads dashboard — ads, people and payments across the portals in portals.js. This file only reads; changes to a portal
 // (payment settings, pricing plans, job postings) go through settings.js, pricing.js and postings.js.
-// Listens on 127.0.0.1 only; Caddy fronts it with HTTPS + basic auth.
+// Listens on 127.0.0.1 only; Caddy fronts it with HTTPS + basic auth. Named accounts with their own password: accounts.js.
 //
 // The one place that decides what is "real" vs imported vs test. The page only displays
 // the kinds computed here — never re-derive them client-side.
@@ -11,6 +11,7 @@ const { Pool } = require('pg');
 const settings = require('./settings');
 const pricing = require('./pricing');
 const postings = require('./postings');
+const accounts = require('./accounts');
 
 for (const line of fs.readFileSync(path.join(__dirname, '.env'), 'utf8').split('\n')) {
   const m = line.match(/^([A-Z_]+)=(.*)$/);
@@ -170,6 +171,14 @@ function serveStatic(req, res, headers) {
 
 http.createServer(async (req, res) => {
   const headers = { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow' };
+  try {
+    if (await accounts.gate(req, res)) return;   // sign-in pages, and anything this person may not open
+  } catch (err) {
+    console.error('[accounts]', err);
+    if (!res.headersSent) res.writeHead(500, headers);
+    res.end('error');
+    return;
+  }
   if (req.url === '/api/data') {
     try {
       const data = await load();

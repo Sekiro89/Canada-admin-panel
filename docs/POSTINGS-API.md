@@ -8,7 +8,8 @@ publish lock, saves it through the same function as its own "Edit posting" form,
 
 ## Who can do what
 - See and print: everyone who can sign in to the dashboard.
-- Edit: only the sign-in names in `POSTING_EDITORS` (comma-separated, in the dashboard's `.env`). Not set = nobody.
+- Edit, team: only the sign-in names in `POSTING_EDITORS` (comma-separated, in the dashboard's `.env`). Not set = nobody.
+- Edit, named accounts: one at most, the one named as editor (`docs/ACCOUNTS.md`).
 
 ## What can be edited
 Pay, hours, description, requirements, benefits, skills, category, job type, work arrangement, experience, education,

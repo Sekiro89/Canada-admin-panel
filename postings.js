@@ -5,12 +5,13 @@
 //   GET  /api/postings/:key/:id   → { available, canEdit, posting, printUrl }
 //   POST /api/postings/:key/:id   { changes, seenAt } → { changed, posting, printUrl }
 //
-// Who may edit: only the sign-in names listed in POSTING_EDITORS (comma-separated, in the dashboard's .env).
-// With nothing listed, nobody can edit; everyone signed in to the dashboard can still see and print.
+// Who may edit: team sign-in names listed in POSTING_EDITORS (comma-separated, in the dashboard's .env), and the one
+// account named as editor (accounts.js). Everyone else signed in to the dashboard can still see and print.
 const fs = require('fs');
 const path = require('path');
 const PORTALS = require('./portals');
 const { bridge } = require('./settings');
+const { who } = require('./accounts');
 
 const AUDIT = path.join(__dirname, 'data', 'postings-audit.jsonl');
 const BODY_LIMIT = 128 * 1024;   // a full posting's text is up to about 25,000 characters
@@ -21,15 +22,12 @@ function audit(entry) {
     fs.appendFileSync(AUDIT, JSON.stringify({ at: new Date().toISOString(), ...entry }) + '\n', { mode: 0o600 });
   } catch (e) { console.error('[postings] audit write failed', e.message); }
 }
-// The name the web server's sign-in let through (never the password).
-function whoami(req) {
-  const m = /^Basic\s+(.+)$/i.exec(req.headers.authorization || '');
-  if (!m) return null;
-  try { return Buffer.from(m[1], 'base64').toString('utf8').split(':')[0] || null; } catch { return null; }
-}
-function canEdit(user) {
+// Team names from the web server's sign-in need to be in POSTING_EDITORS; of the accounts, only the one named as editor.
+function canEdit(me) {
+  if (!me) return false;
+  if (!me.team) return me.edits;
   const names = String(process.env.POSTING_EDITORS || '').split(',').map((s) => s.trim()).filter(Boolean);
-  return !!user && names.includes(user);
+  return !!me.name && names.includes(me.name);
 }
 function send(res, code, body) {
   res.writeHead(code, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow' });
@@ -59,20 +57,20 @@ async function handle(req, res, portals = PORTALS) {
   if (!m) return false;
   const p = portals.find((x) => x.key === m[1]);
   if (!p) { send(res, 404, { error: 'Unknown portal.' }); return true; }
-  const id = Number(m[2]), user = whoami(req);
+  const id = Number(m[2]), me = who(req), user = me && me.label;
 
   if (req.method === 'GET') {
     try {
       const r = await bridge(p, 'posting', { id });
       if (!r.available) send(res, 200, { available: false });
       else if (!r.found) send(res, 404, { error: 'That posting no longer exists.' });
-      else send(res, 200, { available: true, canEdit: canEdit(user), posting: r.posting, printUrl: printUrl(p, r.posting) });
+      else send(res, 200, { available: true, canEdit: canEdit(me), posting: r.posting, printUrl: printUrl(p, r.posting) });
     } catch (e) { console.error(`[postings] ${p.key} read`, e.message); send(res, 502, { error: `${p.name} could not be read just now.` }); }
     return true;
   }
   if (req.method !== 'POST') { send(res, 405, { error: 'Use GET or POST.' }); return true; }
   if (!csrfOk(req)) { send(res, 403, { error: 'This request did not come from the dashboard page.' }); return true; }
-  if (!canEdit(user)) {
+  if (!canEdit(me)) {
     audit({ user, portal: p.key, id, result: 'blocked: not an editor' });
     send(res, 403, { error: 'Your sign-in can see and print postings, but not edit them.' });
     return true;

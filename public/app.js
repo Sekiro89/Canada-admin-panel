@@ -11,7 +11,7 @@ import { openPosting } from './postings.js';
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => [...document.querySelectorAll(s)];
 const PAGE = 60;
-const VIEWS = ['overview', 'people', 'ads', 'pricing', 'settings'];
+let VIEWS = ['overview', 'people', 'ads', 'pricing', 'settings'];
 
 let DATA = null;
 let shown = PAGE;
@@ -322,6 +322,23 @@ async function load() {
 }
 $('#refresh').addEventListener('click', () => { load(); reloadSettings(); reloadPricing(); });
 
-show(location.hash.slice(1));
+// ---------------------------------------------------------------- who is signed in
+// A named account (accounts.js) has no Pricing or Settings, and signs out here. The server decides; this only hides the tabs.
+async function readMe() {
+  let me = null;
+  try { const r = await fetch('/api/me', { cache: 'no-store' }); if (r.ok) me = await r.json(); } catch { /* load() reports it */ }
+  if (!me || me.team) return;
+  VIEWS = VIEWS.filter((v) => v !== 'pricing' && v !== 'settings');
+  $('#tab-pricing').hidden = $('#tab-settings').hidden = true;
+  $('#me').textContent = `Signed in as ${me.name}`;
+  $('#me').hidden = $('#signout').hidden = false;
+}
+$('#signout').addEventListener('click', async () => {
+  await fetch('/auth/signout', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Dashboard': '1' }, body: '{}' }).catch(() => {});
+  location.assign('/signin');
+});
+
 skeletonLists();
 load();
+await readMe();   // before the first tab opens, so an account never lands on a tab it does not have
+show(location.hash.slice(1));
